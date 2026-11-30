@@ -2,12 +2,17 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
+    <link rel="manifest" href="/manifest.json" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#88B09A" />
+    <meta name="description" content="Premium Task Manager with spreadsheet-inspired productivity tracking" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Task Manager" />
+    <link rel="apple-touch-icon" href="/icons/icon-192x192.png" />
     <script>
       try {
-        // Mirrors the ThemeProvider's resolution: 'system' (or nothing stored)
-        // follows the OS preference. Keep in sync with src/theme.tsx.
         const theme = localStorage.getItem('theme')
         const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
         const dark = theme === 'dark' || (theme !== 'light' && prefersDark)
@@ -17,17 +22,14 @@
         document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
         document.documentElement.dataset.themeChoice =
           theme === 'dark' || theme === 'light' ? theme : 'system'
-        // Same idea for text direction; keep in sync with RTL_LOCALES in
-        // src/i18n/locale-config.ts.
         const locale = localStorage.getItem('freellmapi.locale')
         if (locale && ['ar', 'he', 'fa', 'ur'].includes(locale)) {
           document.documentElement.dir = 'rtl'
         }
       } catch {
-        // Keep the initial render working if localStorage is unavailable.
       }
     </script>
-    <title>FreeLLMAPI · Unified LLM Router</title>
+    <title>Task Manager</title>
   </head>
   <body>
     <div id="root"></div>

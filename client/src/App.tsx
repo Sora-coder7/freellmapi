@@ -22,6 +22,7 @@ import { SettingsDialog } from '@/components/settings-dialog'
 import { UpdatesDialog } from '@/components/updates-dialog'
 import { OPEN_UPDATES_EVENT } from '@/lib/updates'
 import { Toaster } from '@/components/toaster'
+import { Dashboard as TaskManagerDashboard, MyTasks, Calendar, Analytics, Categories, Settings } from '@/pages/task-manager';
 import { UpdateReminder } from '@/components/update-reminder'
 import { NewBuildPrompt } from '@/components/new-build-prompt'
 import { usePremium } from '@/hooks/use-premium'
@@ -79,6 +80,7 @@ const navItems = [
   { to: '/agents', labelKey: 'nav.agents' },
   { to: '/analytics', labelKey: 'nav.analytics' },
   { to: '/premium', labelKey: 'nav.premium' },
+  { to: '/task-manager/dashboard', labelKey: 'nav.dashboard' },
 ]
 
 // The modality pages behind "Models"; surfaced in the nav dropdown and
@@ -101,6 +103,33 @@ const analyticsItems = [
   { to: '/analytics', labelKey: 'nav.analytics' },
   { to: '/logs', labelKey: 'nav.logs' },
 ]
+const navMenus: Record<
+  string,
+  { ariaKey: string; items: { to: string; labelKey: string }[]; isActive: (pathname: string) => boolean }
+> = {
+  '/models': {
+    ariaKey: 'nav.modelsMenu',
+    items: modelItems,
+    isActive: (pathname) => pathname.startsWith('/models'),
+  },
+  '/analytics': {
+    ariaKey: 'nav.analyticsMenu',
+    items: analyticsItems,
+    isActive: (pathname) => pathname.startsWith('/analytics') || pathname.startsWith('/logs'),
+  },
+  '/task-manager': {
+    ariaKey: 'nav.taskManagerMenu',
+    items: [
+      { to: '/task-manager/dashboard', labelKey: 'nav.dashboard' },
+      { to: '/task-manager/my-tasks', labelKey: 'nav.my-tasks' },
+      { to: '/task-manager/calendar', labelKey: 'nav.calendar' },
+      { to: '/task-manager/analytics', labelKey: 'nav.analytics' },
+      { to: '/task-manager/categories', labelKey: 'nav.categories' },
+      { to: '/task-manager/settings', labelKey: 'nav.settings' },
+    ],
+    isActive: (pathname) => pathname.startsWith('/task-manager'),
+  },
+}
 
 // Nav entries rendered as a split control: the label still navigates, and a
 // chevron (desktop) / submenu (mobile) reveals the pages behind it. Keyed by the
@@ -119,6 +148,18 @@ const navMenus: Record<
     ariaKey: 'nav.analyticsMenu',
     items: analyticsItems,
     isActive: (pathname) => pathname.startsWith('/analytics') || pathname.startsWith('/logs'),
+  },
+  '/task-manager': {
+    ariaKey: 'nav.taskManagerMenu',
+    items: [
+      { to: '/task-manager/dashboard', labelKey: 'nav.dashboard' },
+      { to: '/task-manager/my-tasks', labelKey: 'nav.my-tasks' },
+      { to: '/task-manager/calendar', labelKey: 'nav.calendar' },
+      { to: '/task-manager/analytics', labelKey: 'nav.analytics' },
+      { to: '/task-manager/categories', labelKey: 'nav.categories' },
+      { to: '/task-manager/settings', labelKey: 'nav.settings' },
+    ],
+    isActive: (pathname) => pathname.startsWith('/task-manager'),
   },
 }
 
@@ -524,6 +565,12 @@ function App() {
                       <Route path="/analytics" element={<AnalyticsPage />} />
                       <Route path="/logs" element={<LogsPage />} />
                       <Route path="/premium" element={<PremiumPage />} />
+                      <Route path="/task-manager/dashboard" element={<TaskManagerDashboard />} />
+                      <Route path="/task-manager/my-tasks" element={<MyTasks />} />
+                      <Route path="/task-manager/calendar" element={<Calendar />} />
+                      <Route path="/task-manager/analytics" element={<Analytics />} />
+                      <Route path="/task-manager/categories" element={<Categories />} />
+                      <Route path="/task-manager/settings" element={<Settings />} />
                       <Route path="/test" element={<Navigate to="/playground" replace />} />
                       <Route path="/health" element={<Navigate to="/keys" replace />} />
                       <Route path="*" element={<NotFoundPage />} />

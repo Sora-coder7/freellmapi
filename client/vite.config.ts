@@ -1,31 +1,74 @@
-import { defineConfig, loadEnv } from 'vite'
+import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
-import path from 'path'
+import { fileURLToPath } from 'url'
+import { dirname, resolve } from 'path'
+
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = dirname(__filename)
 
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, path.resolve(__dirname, '..'), '')
-  const serverPort = env.PORT ?? process.env.PORT ?? 3001
+  const env = mode === 'production' ? 'production' : 'development'
 
   return {
     plugins: [react(), tailwindcss()],
     base: process.env.VITE_BASE ?? '/',
-    envDir: path.resolve(__dirname, '..'),
+    envDir: __dirname,
     define: {
-      __SERVER_PORT__: JSON.stringify(String(serverPort)),
+      __SERVER_PORT__: JSON.stringify(String(process.env.PORT ?? 3001)),
     },
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, './src'),
+        '@': resolve(__dirname, './src'),
       },
     },
     server: {
       proxy: {
-        // Force IPv4 — on Windows + Node 17+, `localhost` resolves to ::1 first,
-        // which can collide with wslrelay / Docker Desktop listeners on the same port.
-        '/api': `http://127.0.0.1:${serverPort}`,
-        '/v1': `http://127.0.0.1:${serverPort}`,
+        '/api': `http://127.0.0.1:${process.env.PORT ?? 3001}`,
+        '/v1': `http://127.0.0.1:${process.env.PORT ?? 3001}`,
       },
     },
+    build: {
+      assetsDir: 'assets',
+      outDir: 'dist',
+      emptyOutDir: true,
+      rollupOptions: {
+        output: {
+          assetFileNames: (assetInfo) => {
+            const name = assetInfo.name || ''
+            if (name.endsWith('.svg')) return 'assets/icons/[name][extname]'
+            if (name.endsWith('.js')) return 'assets/js/[name][extname]'
+            if (name.endsWith('.css')) return 'assets/css/[name][extname]'
+            return 'assets/[name][extname]'
+          },
+        },
+      },
+    },
+    ...(env === 'production'
+      ? {
+          manifest: {
+            name: 'Task Manager',
+            short_name: 'TaskManager',
+            description: 'Premium Task Manager with spreadsheet-inspired productivity tracking',
+            theme_color: '#88B09A',
+            background_color: '#FAF9F6',
+            display: 'standalone',
+            orientation: 'portrait',
+            display_standalone: true,
+            icons: [
+              {
+                src: '/icons/icon-192x192.png',
+                sizes: '192x192',
+                type: 'image/png',
+              },
+              {
+                src: '/icons/icon-512x512.png',
+                sizes: '512x512',
+                type: 'image/png',
+              },
+            ],
+          },
+        }
+      : {})
   }
 })

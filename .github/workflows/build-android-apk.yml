@@ -1,0 +1,143 @@
+name: Build Task Manager Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'client/**'
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: client/package-lock.json
+
+      - name: Install dependencies
+        run: |
+          cd client
+          npm ci
+
+      - name: Build web application
+        run: |
+          cd client
+          npm run build
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          api-level: 34
+          ndk-version: r27b
+          emulator: false
+          build-tools: 34.0.0
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.5'
+
+      - name: Install Capacitor CLI
+        run: |
+          cd client
+          npm install @capacitor/cli @capacitor/core @capacitor/android --save
+
+      - name: Initialize Capacitor (if not initialized)
+        run: |
+          cd client
+          if [ ! -d "android" ]; then
+            npx cap init "Task Manager" com.kyro.taskmanager --web-dir=dist
+            npx cap add android
+          fi
+
+      - name: Copy web assets to Android project
+        run: |
+          cd client
+          npx cap copy android
+
+      - name: Update Android app configuration
+        run: |
+          cd client/android
+          # Update app name and package
+          sed -i 's/android:label=".*"/android:label="Task Manager"/' app/src/main/AndroidManifest.xml
+
+          # Update build.gradle for release signing (if keystore available)
+          if [ -n "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" ]; then
+            echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > keystore.jks
+            echo "storeFile=keystore.jks" >> keystore.properties
+            echo "storePassword=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" >> keystore.properties
+            echo "keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}" >> keystore.properties
+            echo "keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}" >> keystore.properties
+          fi
+
+      - name: Build Debug APK
+        run: |
+          cd client/android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Build Release APK (if keystore configured)
+        if: env.ANDROID_KEYSTORE_BASE64 != ''
+        run: |
+          cd client/android
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Find and copy APKs
+        run: |
+          mkdir -p /tmp/apk-output
+          find client/android/app/build/outputs -name "*.apk" -exec cp {} /tmp/apk-output/ \;
+          ls -la /tmp/apk-output/
+
+      - name: Upload Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: TaskManager-Debug-APK
+          path: /tmp/apk-output/*-debug.apk
+          retention-days: 30
+
+      - name: Upload Release APK
+        if: env.ANDROID_KEYSTORE_BASE64 != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: TaskManager-Release-APK
+          path: /tmp/apk-output/*-release.apk
+          retention-days: 30
+
+      - name: Create APK download link (Summary)
+        run: |
+          echo "## APK Build Complete" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Build Type | Status | Download |" >> $GITHUB_STEP_SUMMARY
+          echo "|------------|--------|----------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Debug | ✅ Built | [Download from Artifacts](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}) |" >> $GITHUB_STEP_SUMMARY
+          if [ -n "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" ]; then
+            echo "| Release | ✅ Built | [Download from Artifacts](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}) |" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "| Release | ⏭️ Skipped | Requires keystore secrets |" >> $GITHUB_STEP_SUMMARY
+          fi
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Installation Instructions" >> $GITHUB_STEP_SUMMARY
+          echo "1. Download the APK from the artifacts above" >> $GITHUB_STEP_SUMMARY
+          echo "2. Transfer to your Android device" >> $GITHUB_STEP_SUMMARY
+          echo "3. Enable 'Install from Unknown Sources' in Settings" >> $GITHUB_STEP_SUMMARY
+          echo "4. Tap the APK to install" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### App Details" >> $GITHUB_STEP_SUMMARY
+          echo "- **App Name:** Task Manager" >> $GITHUB_STEP_SUMMARY
+          echo "- **Package ID:** com.kyro.taskmanager" >> $GITHUB_STEP_SUMMARY
+          echo "- **Min SDK:** 24 (Android 7.0)" >> $GITHUB_STEP_SUMMARY
+          echo "- **Target SDK:** 34 (Android 14)" >> $GITHUB_STEP_SUMMARY
+          echo "- **Features:** Offline-first, IndexedDB, PWA, Full Task Management" >> $GITHUB_STEP_SUMMARY
