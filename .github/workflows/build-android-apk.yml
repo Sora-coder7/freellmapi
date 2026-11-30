@@ -102,7 +102,7 @@ jobs:
           ls -la /tmp/apk-output/
 
       - name: Upload Debug APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: TaskManager-Debug-APK
           path: /tmp/apk-output/*-debug.apk
@@ -110,7 +110,7 @@ jobs:
 
       - name: Upload Release APK
         if: env.ANDROID_KEYSTORE_BASE64 != ''
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: TaskManager-Release-APK
           path: /tmp/apk-output/*-release.apk
